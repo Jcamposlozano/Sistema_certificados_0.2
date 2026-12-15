@@ -4,7 +4,7 @@ El módulo público se integra en el Angular 22 existente mediante rutas lazy.
 Usa las tipografías Arial y Georgia y la paleta institucional de UCTS Zone. Añade navegación
 y una sección de descubrimiento en Home. Certificados conserva su ruta y sus
 servicios. Los componentes del nuevo módulo leen exclusivamente el recurso
-estático `/data/papers.json`.
+HTTP `/data/papers.json`, servido por CloudFront desde el bucket independiente.
 
 ## Rutas y archivos
 
@@ -14,7 +14,8 @@ estático `/data/papers.json`.
 - `/investigacion/publicaciones/:id` muestra la ficha bibliográfica y sus enlaces.
 - `src/app/features/research/` contiene modelos, servicio de carga, reglas de
   consulta, componente reutilizable de resultado y las tres páginas.
-- `public/data/papers.json` contiene únicamente campos bibliográficos autorizados.
+- `public/data/papers.json` es una copia local opcional, ignorada por Git y excluida de producción.
+- `src/environments/environment*.ts` configura la URL pública del catálogo.
 - `docs/research-data-quality.json` contiene hash de origen, hojas, filas con
   incidencias y grupos de duplicados potenciales. Permanece fuera de los assets.
 - `scripts/excel_to_json.py`, desde la raíz del repositorio, transforma el Excel.
@@ -69,8 +70,10 @@ otra pestaña con `noopener noreferrer`.
 
 ## Consulta y estado del navegador
 
-El servicio compartido carga y valida el JSON una vez, reutiliza los datos en
-la navegación y permite reintentar si la carga falla. El archivo vacío, un JSON
+El servicio compartido carga y valida el JSON una vez por visita al módulo,
+reutiliza los datos al buscar, filtrar, paginar y navegar entre fichas, y permite
+reintentar si la carga falla. Al salir de investigación y volver a entrar se
+realiza una nueva petición. Recargar la página también consulta el catálogo de nuevo. El archivo vacío, un JSON
 inválido, el error de red, una consulta vacía y una ficha inexistente tienen
 estados visibles propios. Los errores quedan contenidos en investigación.
 
@@ -101,17 +104,24 @@ npm test -- --watch=false
 npm run build -- --configuration production
 ```
 
-Publica el contenido completo de `dist/ucts-zone/browser/`, incluido
-`data/papers.json`, mediante el procedimiento actual de entrega manual.
-Para actualizar únicamente los datos, sustituye `data/papers.json` en el
-origen estático después de revisar el reporte y el JSON.
+Publica el contenido de `dist/ucts-zone/browser/` mediante el procedimiento
+actual. La configuración de producción excluye **todo `public/data/`** de los
+assets: `papers.json` no se publica con Angular ni se incorpora a sus bundles.
+El catálogo se actualiza por separado en `ucts-data-fronted` (us-east-2), en la
+clave que ya atiende el behavior `/data/*` de CloudFront. Mantén el behavior
+`CachingDisabled` existente. No hay cambios de infraestructura en este PR.
 
-Configura en el objeto JSON `Cache-Control: no-cache, max-age=0, must-revalidate`
-y `Content-Type: application/json; charset=utf-8`. La política de caché de
-CloudFront debe respetar ese TTL. Invalida `/data/papers.json` tras actualizarlo
-si la distribución conserva una copia antigua. Un visitante que ya cargó el
-catálogo debe recargar la página para usar la versión nueva. El JSON permanece
-como archivo independiente y no se incorpora al bundle JavaScript.
+El servicio realiza GET a la URL relativa configurada, con `cache: 'no-store'`
+y `transferCache: false`: no reutiliza la caché HTTP del navegador ni la de
+hidratación. No usa localStorage, caché persistente, SDK ni credenciales AWS.
+Las credenciales se omiten (`credentials: 'omit'`) porque los datos son públicos.
+La petición sale del mismo origen del portal, sin nuevos requisitos CORS.
+
+No es necesario recompilar ni desplegar Angular para modificar publicaciones.
+Después de sustituir el JSON en el bucket de datos, recarga investigación o
+sal a Home y vuelve a entrar. Dentro de una misma visita se conserva una copia
+en memoria para evitar peticiones por cada filtro. Una pestaña abierta no
+recibe actualizaciones en tiempo real.
 
 El Nginx de Docker ya incluye fallback a `index.csr.html` para rutas Angular.
 En S3/CloudFront confirma que las rutas de investigación sin objeto físico
@@ -200,3 +210,71 @@ El encabezado utiliza `/branding/unisabana-center.png` y el pie
 `/branding/universidad-la-sabana.png`, con proporciones originales, textos
 alternativos y `NgOptimizedImage`. Los logos no se recolorean. Al publicar
 manualmente, incluye la carpeta `branding` del directorio de compilación.
+
+## Integración del catálogo remoto — 15 de diciembre de 2026
+
+`PublicationService` conserva la interfaz `Publication` y los estados de carga,
+error y reintento. La respuesta se trata como `unknown`: debe ser un arreglo
+con todos los campos esperados, IDs no vacíos ni repetidos, año entero o null,
+autores como arreglo de textos y `originalValues` como objeto de textos.
+Un catálogo inválido muestra el estado de error y permite reintentar. No se
+usa un catálogo empaquetado como respaldo ni se presentan datos anteriores
+como si fueran una actualización válida.
+
+### Environments y desarrollo local
+
+- `src/environments/environment.ts`: desarrollo, `researchCatalogUrl`.
+- `src/environments/environment.production.ts`: producción, misma URL
+  `/data/papers.json`; Angular aplica `fileReplacements` al compilar producción.
+- `ng serve` conserva el asset local en `public/data/papers.json`. Para poblarlo
+  puedes usar el conversor anterior o descargar la fuente pública:
+
+```bash
+cd Fronted/ucts-zone
+mkdir -p public/data
+curl --fail --show-error --location \
+  https://uctszone.net/data/papers.json --output public/data/papers.json
+npm start
+```
+
+La URL relativa de producción utiliza el behavior de CloudFront ya configurado;
+no se llama directamente al hostname de S3 ni a la API de certificados.
+
+### Comprobación de actualización sin despliegue
+
+1. Publica una nueva versión válida del JSON en el bucket de datos por el
+   procedimiento autorizado existente. Conserva los IDs de los registros.
+2. Recarga `/investigacion`, o visita Home y vuelve a investigación.
+3. En Network comprueba GET `/data/papers.json` y la respuesta actualizada.
+4. Cambia búsqueda/filtros/página y abre una ficha: no deben aparecer nuevos
+   GET del catálogo durante esa visita.
+5. Si el JSON es inválido o responde con error, comprueba el mensaje y el botón
+   de reintento. Corrige el JSON y pulsa «Volver a intentar».
+
+Prueba HTTP de solo lectura:
+
+```bash
+curl --fail --show-error --dump-header /tmp/papers-headers.txt \
+  --output /tmp/papers.json https://uctszone.net/data/papers.json
+```
+
+Se verificó HTTP 200, Content-Type application/json y 199 registros en la URL
+pública. No se sustituyó ningún objeto en AWS. La actualización entre versiones
+se prueba localmente con respuestas HTTP simuladas para no alterar producción.
+
+Resultados ejecutados: 21 pruebas Angular satisfactorias (11 antes del cambio),
+compilación de producción sin errores ni advertencias y ausencia de
+`papers.json` en `dist/ucts-zone/browser/`. Chromium comprobó la compilación
+con un servidor local que anunciaba `max-age=31536000`: el fetch usó
+`no-store`, omitió credenciales y obtuvo versiones nuevas al reingresar y
+recargar. La navegación por búsqueda/filtros/ficha mantuvo un único GET.
+También se verificó JSON inválido, mensaje de error, reintento satisfactorio
+y reglas automáticas axe WCAG A/AA sin infracciones detectadas.
+
+### Revisión en Git
+
+La rama `codex/research-portal-base` registra el portal y la identidad visual
+previos que aún no estaban versionados. Este cambio se revisa en
+`codex/research-cloudfront-catalog` contra esa base; no incluye cambios de
+Certificados, autenticación, backend ni AWS. La rama base debe integrarse por
+separado antes de llevar el PR pequeño a main.

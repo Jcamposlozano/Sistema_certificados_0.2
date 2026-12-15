@@ -17,6 +17,8 @@ import {
 } from './publication.utils';
 import { researchRoutes } from './research.routes';
 import { routes } from '../../app.routes';
+import { environment } from '../../../environments/environment';
+import { environment as productionEnvironment } from '../../../environments/environment.production';
 
 function paper(id: string, changes: Partial<Publication> = {}): Publication {
   return {
@@ -118,22 +120,94 @@ describe('Publication search and data rules', () => {
 describe('Public catalog loading', () => {
   beforeEach(() =>
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([{ path: '**', children: [] }]),
+      ],
     }),
   );
   afterEach(() => TestBed.inject(HttpTestingController).verify());
 
-  it('loads the standalone asset once and reuses it', async () => {
+  it('loads the configured endpoint once without browser or hydration caching', async () => {
     const service = TestBed.inject(PublicationService);
     const pending = service.load();
     expect(service.load()).toBe(pending);
-    const req = TestBed.inject(HttpTestingController).expectOne('/data/papers.json');
+    const req = TestBed.inject(HttpTestingController).expectOne(environment.researchCatalogUrl);
     expect(req.request.withCredentials).toBe(false);
+    expect(req.request.method).toBe('GET');
+    expect(req.request.cache).toBe('no-store');
+    expect(req.request.credentials).toBe('omit');
+    expect(req.request.transferCache).toBe(false);
+    expect(req.request.headers.has('Authorization')).toBe(false);
+    expect(productionEnvironment.researchCatalogUrl).toBe('/data/papers.json');
     req.flush(papers);
     await pending;
     await service.load();
     expect(service.status()).toBe('ready');
     expect(service.papers().length).toBe(3);
+  });
+
+  it('reuses data during queries/details and gets updated data when revisiting the module', async () => {
+    const router = TestBed.inject(Router);
+    const service = TestBed.inject(PublicationService);
+    const http = TestBed.inject(HttpTestingController);
+    await router.navigateByUrl('/investigacion');
+    const initial = service.load();
+    expect(service.status()).toBe('loading');
+    http.expectOne(environment.researchCatalogUrl).flush(papers);
+    await initial;
+    for (const url of [
+      '/investigacion/publicaciones?q=salud&quartile=Q1&page=2',
+      '/investigacion/publicaciones/one',
+      '/investigacion/publicaciones?q=salud',
+    ]) {
+      await router.navigateByUrl(url);
+      await service.load();
+      http.expectNone(environment.researchCatalogUrl);
+    }
+    await router.navigateByUrl('/');
+    await router.navigateByUrl('/investigacion');
+    const refresh = service.load();
+    expect(service.load()).toBe(refresh);
+    http.expectOne(environment.researchCatalogUrl).flush([paper('updated')]);
+    await refresh;
+    expect(service.papers().map((row) => row.id)).toEqual(['updated']);
+  });
+
+  it('does not retain an HTTP response across full app reloads', async () => {
+    const http = TestBed.inject(HttpTestingController);
+    for (let visit = 0; visit < 2; visit++) {
+      const scope = TestBed.runInInjectionContext(() => new PublicationService());
+      const pending = scope.load();
+      http.expectOne(environment.researchCatalogUrl).flush([paper('version-' + visit)]);
+      await pending;
+      expect(scope.papers()[0].id).toBe('version-' + visit);
+    }
+  });
+
+  it.each([
+    ['object instead of array', { publications: papers }],
+    ['HTML instead of JSON', '<html>Not found</html>'],
+    ['missing fields', [{ id: 'missing' }]],
+    ['empty ID', [paper(' ')]],
+    ['duplicate IDs', [paper('same'), paper('same')]],
+    ['invalid authors', [{ ...paper('bad'), authors: 'Not an array' }]],
+    ['invalid year', [{ ...paper('bad'), year: '2024' }]],
+    ['invalid original values', [{ ...paper('bad'), originalValues: [] }]],
+  ])('rejects %s and permits retry with a valid empty catalog', async (_, payload) => {
+    const service = TestBed.inject(PublicationService);
+    const http = TestBed.inject(HttpTestingController);
+    const pending = service.load();
+    http.expectOne(environment.researchCatalogUrl).flush(payload);
+    await pending;
+    expect(service.status()).toBe('error');
+    expect(service.papers()).toEqual([]);
+    const retry = service.load();
+    http.expectOne(environment.researchCatalogUrl).flush([]);
+    await retry;
+    expect(service.status()).toBe('ready');
+    expect(service.papers()).toEqual([]);
   });
 
   it('offers retry after an HTTP error without crashing other routes', async () => {
