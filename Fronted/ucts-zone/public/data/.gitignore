@@ -1,0 +1,2 @@
+# Local development catalog; production reads the independent S3 origin.
+papers.json
