@@ -1,4 +1,40 @@
 <a class="skip" href="#main">Saltar al contenido</a>
-<header class="site-header"><a routerLink="/" class="brand" aria-label="UCTS Zone, inicio"><span class="brand-icon">U<span>↗</span></span><span>UCTS<span class="brand-light"> / Zone</span></span></a><nav aria-label="Navegación principal"><a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}">Home</a><a routerLink="/certificados" routerLinkActive="active">Certificados <span aria-hidden="true">↗</span></a></nav></header>
+<header class="site-header">
+  <div class="header-inner">
+    <a routerLink="/" class="brand" aria-label="UCTS Zone, inicio">
+      <img
+        ngSrc="/branding/unisabana-center.png"
+        width="961"
+        height="205"
+        priority
+        alt="Unisabana Center for Translational Science"
+      />
+      <span class="brand-zone">UCTS <span>/ Zone</span></span>
+    </a>
+    <nav aria-label="Navegación principal">
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
+        >Home</a
+      >
+      <a routerLink="/certificados" routerLinkActive="active"
+        >Certificados <span aria-hidden="true">↗</span></a
+      >
+      <a routerLink="/investigacion" routerLinkActive="active">Producción científica</a>
+    </nav>
+  </div>
+</header>
 <main id="main" tabindex="-1"><router-outlet /></main>
-<footer><a routerLink="/" class="footer-brand">UCTS / Zone</a><span>Conocimiento que conecta. Experiencias que cuentan.</span><span>© 2026 UCTS</span></footer>
+<footer>
+  <div class="footer-identity">
+    <a routerLink="/" class="footer-brand">UCTS / Zone</a>
+    <span>Conocimiento que conecta. Experiencias que cuentan.</span>
+    <span>© 2026 UCTS</span>
+  </div>
+  <div class="university-brand">
+    <img
+      ngSrc="/branding/universidad-la-sabana.png"
+      width="737"
+      height="206"
+      alt="Universidad de La Sabana"
+    />
+  </div>
+</footer>

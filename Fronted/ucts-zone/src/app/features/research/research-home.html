@@ -1,0 +1,122 @@
+<div class="research wrap">
+  <nav class="breadcrumbs" aria-label="Ruta de navegación">
+    <a routerLink="/">Inicio</a><span aria-hidden="true">/</span><span>Producción científica</span>
+  </nav>
+  <header class="research-hero">
+    <p class="eyebrow">PRODUCCIÓN CIENTÍFICA UCTS</p>
+    <h1>Conocimiento que<br /><em>transforma la salud.</em></h1>
+    <p class="intro">
+      Explora las publicaciones, proyectos y líneas de investigación que contribuyen al desarrollo
+      del conocimiento científico y al fortalecimiento de la atención en salud.
+    </p>
+    <form class="search" (submit)="find($event)">
+      <label class="sr-only" for="research-query">Buscar producción científica</label
+      ><input
+        id="research-query"
+        [formControl]="search"
+        type="search"
+        placeholder="Buscar publicaciones, autores, revistas o proyectos…"
+      /><button class="button" type="submit">Buscar <span aria-hidden="true">↗</span></button>
+    </form>
+    <a class="text-link" routerLink="/investigacion/publicaciones"
+      >Explorar todas las publicaciones →</a
+    >
+  </header>
+
+  @if (data.status() === 'loading' || data.status() === 'idle') {
+    <p role="status">Cargando publicaciones…</p>
+  }
+  @if (data.status() === 'error') {
+    <div role="alert" class="state">
+      <p>No fue posible cargar las publicaciones.</p>
+      <button class="button secondary" (click)="data.load()">Volver a intentar</button>
+    </div>
+  }
+  @if (data.status() === 'ready') {
+    @if (stats().total) {
+      <dl class="statistics">
+        <div>
+          <dt>Publicaciones</dt>
+          <dd>{{ stats().total }}</dd>
+        </div>
+        <div>
+          <dt>Publicaciones Q1</dt>
+          <dd>{{ stats().q1 }}</dd>
+        </div>
+        <div>
+          <dt>Líneas de investigación</dt>
+          <dd>{{ stats().lines }}</dd>
+        </div>
+        <div>
+          <dt>Revistas científicas</dt>
+          <dd>{{ stats().journals }}</dd>
+        </div>
+        @if (stats().period; as period) {
+          <div>
+            <dt>Periodo de producción</dt>
+            <dd class="period">{{ period }}</dd>
+          </div>
+        }
+      </dl>
+      <section class="research-section">
+        <div class="section-top">
+          <div>
+            <p class="eyebrow">ÁREAS DE CONOCIMIENTO</p>
+            <h2>Líneas de investigación</h2>
+          </div>
+        </div>
+        <div class="research-lines">
+          @for (line of lines(); track line.value) {
+            <a
+              routerLink="/investigacion/publicaciones"
+              [queryParams]="{ researchLine: line.value }"
+              ><h3>{{ line.value }}</h3>
+              <span>{{ line.count }} publicaciones <span aria-hidden="true">↗</span></span></a
+            >
+          } @empty {
+            <p>No hay líneas de investigación registradas.</p>
+          }
+        </div>
+      </section>
+      <section class="research-section">
+        <div class="section-top">
+          <div>
+            <p class="eyebrow">EXPLORA EL CATÁLOGO</p>
+            <h2>Publicaciones recientes</h2>
+          </div>
+          <a class="text-link" routerLink="/investigacion/publicaciones">Ver todas →</a>
+        </div>
+        @for (paper of recent(); track paper.id) {
+          <app-publication-entry [paper]="paper" />
+        }
+      </section>
+      <section class="research-section">
+        <div class="section-top">
+          <div>
+            <p class="eyebrow">TRAYECTORIA UCTS</p>
+            <h2>Producción científica por año</h2>
+          </div>
+        </div>
+        <ul class="timeline" aria-label="Número de publicaciones por año">
+          @for (item of years(); track item.year) {
+            <li>
+              <span>{{ item.year }}</span>
+              <div class="bar-track" aria-hidden="true">
+                <div class="bar" [style.width.%]="item.width"></div>
+              </div>
+              <strong>{{ item.count }} <span class="sr-only">publicaciones</span></strong>
+            </li>
+          }
+        </ul>
+        @if (undated()) {
+          <p class="muted">
+            {{ undated() }} registros con año ambiguo o sin año definido se pueden consultar en el
+            catálogo general.
+          </p>
+        }
+      </section>
+    } @else {
+      <p class="state">El catálogo todavía no contiene publicaciones.</p>
+    }
+  }
+</div>

@@ -1,0 +1,122 @@
+@use './research';
+.research-hero {
+  max-width: 920px;
+  padding: 12px 0 48px;
+}
+.research-hero h1 {
+  font-size: clamp(40px, 5.5vw, 68px);
+  letter-spacing: -2.4px;
+  line-height: 1.08;
+  margin: 22px 0;
+}
+.statistics {
+  border-block: 1px solid var(--color-border);
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  padding: 28px 0;
+  gap: 22px;
+  margin: 0;
+}
+.statistics div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 8px;
+}
+.statistics dt {
+  font-size: 12px;
+  color: var(--color-muted);
+  line-height: 1.5;
+}
+.statistics dd {
+  margin: 0;
+  font-size: 38px;
+  letter-spacing: -1px;
+  font-weight: 600;
+}
+.statistics .period {
+  font-size: 26px;
+  letter-spacing: -1px;
+}
+.research-section {
+  margin-top: 60px;
+}
+.section-top {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 20px;
+}
+.research-lines {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  border-top: 1px solid var(--color-border);
+}
+.research-lines > a {
+  padding: 22px 20px 22px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.research-lines h3 {
+  font-size: 21px;
+  margin: 0 0 14px;
+}
+.research-lines span {
+  color: var(--color-muted);
+  font-size: 13px;
+}
+.timeline {
+  max-width: 840px;
+  list-style: none;
+  padding: 0;
+  margin: 28px 0;
+}
+.timeline li {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  margin: 17px 0;
+  font-size: 13px;
+}
+.timeline strong {
+  min-width: 24px;
+}
+.bar-track {
+  flex: 1;
+  height: 18px;
+  background: var(--color-tint);
+}
+.bar {
+  height: 100%;
+  background: var(--brand-cyan);
+}
+@media (max-width: 900px) {
+  .statistics {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (max-width: 650px) {
+  .research-hero {
+    padding-bottom: 32px;
+  }
+  .research-hero h1 {
+    letter-spacing: -1.5px;
+  }
+  .statistics {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 24px 18px;
+  }
+  .statistics dd {
+    font-size: 32px;
+  }
+  .research-lines {
+    grid-template-columns: 1fr;
+  }
+  .research-section {
+    margin-top: 40px;
+  }
+  .section-top {
+    align-items: start;
+    flex-direction: column;
+    gap: 5px;
+  }
+}

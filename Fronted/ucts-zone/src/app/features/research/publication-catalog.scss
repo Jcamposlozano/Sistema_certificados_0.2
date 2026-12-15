@@ -1,0 +1,120 @@
+@use './research';
+.catalog-heading {
+  max-width: 900px;
+}
+.catalog-layout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 48px;
+  margin-top: 35px;
+}
+.filters {
+  padding: 22px;
+  background: var(--color-tint);
+  border: 1px solid var(--color-border);
+}
+.filters summary {
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.filters select {
+  font-size: 12px;
+  padding: 5px;
+  min-height: 120px;
+}
+.filters option {
+  padding: 6px 5px;
+  white-space: normal;
+}
+.filters label {
+  font-size: 12px;
+  margin-top: 24px;
+}
+.filters .muted {
+  font-size: 12px;
+  color: var(--color-muted);
+}
+.clear {
+  margin-top: 20px;
+}
+.results-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding-bottom: 20px;
+}
+.results-top > p {
+  font-size: 14px;
+}
+.results-top label,
+.pagination label {
+  font-size: 11px;
+  margin: 0 0 5px;
+}
+.results-top select,
+.pagination select {
+  font-size: 12px;
+  padding: 9px;
+  min-height: 40px;
+}
+.active-filters {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.active-filters button {
+  border: 1px solid var(--color-border);
+  background: var(--color-tint);
+  color: var(--color-text);
+  padding: 9px 12px;
+  font-size: 12px;
+  border-radius: 4px;
+  text-align: left;
+}
+.active-filters span {
+  margin-left: 8px;
+}
+.pagination {
+  border-top: 1px solid var(--color-border);
+  padding-top: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  font-size: 12px;
+}
+.page-buttons {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 15px;
+}
+.page-buttons .button {
+  padding: 10px 14px;
+  min-height: 42px;
+  font-size: 12px;
+}
+@media (max-width: 900px) {
+  .catalog-layout {
+    grid-template-columns: 210px minmax(0, 1fr);
+    gap: 25px;
+  }
+}
+@media (max-width: 650px) {
+  .catalog-layout {
+    grid-template-columns: 1fr;
+    gap: 25px;
+  }
+  .filters {
+    padding: 18px;
+  }
+  .results-top {
+    align-items: start;
+    flex-direction: column;
+    gap: 10px;
+  }
+}

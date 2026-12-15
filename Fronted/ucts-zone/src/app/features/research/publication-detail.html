@@ -1,0 +1,143 @@
+<div class="research wrap">
+  <nav class="breadcrumbs" aria-label="Ruta de navegación">
+    <a routerLink="/">Inicio</a><span aria-hidden="true">/</span
+    ><a routerLink="/investigacion">Producción científica</a><span aria-hidden="true">/</span
+    ><a routerLink="/investigacion/publicaciones" [queryParams]="back">Publicaciones</a
+    ><span aria-hidden="true">/</span><span>Ficha</span>
+  </nav>
+  @if (data.status() === 'idle' || data.status() === 'loading') {
+    <p role="status" class="state">Cargando ficha bibliográfica…</p>
+  }
+  @if (data.status() === 'error') {
+    <div class="state" role="alert">
+      <p>No fue posible cargar la publicación.</p>
+      <button class="button secondary" (click)="data.load()">Volver a intentar</button>
+    </div>
+  }
+  @if (data.status() === 'ready') {
+    @if (paper(); as publication) {
+      <article class="bibliographic">
+        <header class="detail-heading">
+          <p class="eyebrow">PRODUCCIÓN CIENTÍFICA UCTS</p>
+          <h1>{{ publication.title || 'Publicación sin título registrado' }}</h1>
+          @if (publication.authors.length) {
+            <p class="detail-authors">{{ publication.authors.join('; ') }}</p>
+          }
+          @if (publication.journal) {
+            <p class="journal">{{ publication.journal }}</p>
+          }
+        </header>
+        <div class="detail-actions">
+          @if (link(); as url) {
+            <a class="button" [href]="url" target="_blank" rel="noopener noreferrer"
+              >Consultar publicación original ↗<span class="sr-only"
+                >Abre una nueva pestaña</span
+              ></a
+            >
+          }
+          <button class="button secondary" type="button" (click)="share()">
+            Copiar enlace de esta ficha
+          </button>
+        </div>
+        @if (!link()) {
+          <p class="muted">Esta publicación aún no tiene un enlace externo válido registrado.</p>
+        }
+        <dl class="metadata">
+          @if (publication.yearLabel) {
+            <div>
+              <dt>Año registrado</dt>
+              <dd>{{ publication.yearLabel }}</dd>
+            </div>
+          }
+          @if (publication.publicationDate) {
+            <div>
+              <dt>Fecha de publicación</dt>
+              <dd>
+                <time [attr.datetime]="publication.publicationDate">{{
+                  publication.publicationDate
+                }}</time>
+              </dd>
+            </div>
+          }
+          @if (publication.researchLine) {
+            <div>
+              <dt>Línea de investigación</dt>
+              <dd>{{ publication.researchLine }}</dd>
+            </div>
+          }
+          @if (publication.project) {
+            <div>
+              <dt>Proyecto</dt>
+              <dd>{{ publication.project }}</dd>
+            </div>
+          }
+          @if (publication.quartile) {
+            <div>
+              <dt>Cuartil registrado</dt>
+              <dd>{{ publication.quartile }}</dd>
+            </div>
+          }
+          @if (publication.publicationType) {
+            <div>
+              <dt>Tipo de publicación</dt>
+              <dd>{{ publication.publicationType }}</dd>
+            </div>
+          }
+          @if (publication.doi) {
+            <div>
+              <dt>DOI</dt>
+              <dd>
+                {{ publication.doi }}
+                <button class="text-link" type="button" (click)="copy(publication.doi, 'DOI')">
+                  Copiar DOI
+                </button>
+              </dd>
+            </div>
+          }
+          @if (publication.pmid) {
+            <div>
+              <dt>PMID</dt>
+              <dd>{{ publication.pmid }}</dd>
+            </div>
+          }
+          @if (publication.issn) {
+            <div>
+              <dt>ISSN</dt>
+              <dd>{{ publication.issn }}</dd>
+            </div>
+          }
+          @if (publication.originalValues['publicationDate'] && !publication.publicationDate) {
+            <div>
+              <dt>Fecha original pendiente de normalizar</dt>
+              <dd>{{ publication.originalValues['publicationDate'] }}</dd>
+            </div>
+          }
+          @if (publication.originalValues['doi'] && !publication.doi) {
+            <div>
+              <dt>Referencia DOI pendiente de revisión</dt>
+              <dd>{{ publication.originalValues['doi'] }}</dd>
+            </div>
+          }
+          @if (publication.originalValues['pmid'] && !publication.pmid) {
+            <div>
+              <dt>Referencia PMID pendiente de revisión</dt>
+              <dd>{{ publication.originalValues['pmid'] }}</dd>
+            </div>
+          }
+        </dl>
+        <p role="status" aria-live="polite">{{ message() }}</p>
+        <a class="text-link" routerLink="/investigacion/publicaciones" [queryParams]="back"
+          >← Regresar a los resultados</a
+        >
+      </article>
+    } @else {
+      <div class="state">
+        <h1>Publicación no encontrada</h1>
+        <p>Comprueba el enlace o busca la publicación en el catálogo.</p>
+        <a class="button" routerLink="/investigacion/publicaciones" [queryParams]="back"
+          >Regresar al catálogo</a
+        >
+      </div>
+    }
+  }
+</div>
